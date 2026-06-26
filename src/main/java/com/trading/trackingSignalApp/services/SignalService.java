@@ -43,13 +43,11 @@ public class SignalService {
         signal.setStatus(SignalStatus.OPEN);
         signal.setCreatedAt(LocalDateTime.now());
 
-        System.out.println("Before Save");
-        System.out.println(signal);
+
 
         Signal saved = signalRepository.save(signal);
 
-        System.out.println("After Save");
-        System.out.println(saved);
+
 
         return modelMapper.map(saved, SignalResponseDTO.class);
     }
