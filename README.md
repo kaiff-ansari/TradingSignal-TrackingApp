@@ -1,122 +1,100 @@
-# Trading Signal Tracking App
+# Trading Signal Tracker
 
-A Spring Boot backend application that allows users to create and track cryptocurrency trading signals using live prices from Binance.
+A Spring Boot REST API for creating and tracking cryptocurrency trading signals using live prices from Binance.
 
 ---
 
-## What This App Does
+## Bonus Features Implemented
 
-- Create BUY or SELL trading signals
-- Track them using live Binance prices
-- Automatically update signal status (OPEN, TARGET_HIT, STOPLOSS_HIT, EXPIRED)
-- Calculate ROI when a signal is completed
+- JWT Authentication & Spring Security
+- Docker & Docker Compose
+- Swagger / OpenAPI documentation
 
 ---
 
 ## Tech Stack
 
-| Technology | Purpose |
-|---|---|
-| Java 21 | Programming language |
-| Spring Boot 3 | Backend framework |
-| PostgreSQL | Database |
-| Spring Data JPA | Database operations |
-| Binance Public API | Live crypto prices |
-| Swagger / OpenAPI | API documentation |
-| Docker | Containerization |
-| JUnit 5 + Mockito | Unit testing |
+Java 21 · Spring Boot 3 · Spring Security · JWT · PostgreSQL · JPA · Docker · Swagger
 
 ---
 
-## Signal Status Logic
+## Getting Started
 
-| Status | Meaning |
-|---|---|
-| OPEN | Signal is active and being tracked |
-| TARGET_HIT | Price reached the target  |
-| STOPLOSS_HIT | Price hit the stop loss  |
-| EXPIRED | Signal expired before hitting target or stop loss  |
+### Prerequisites
+- Java 21
+- PostgreSQL
+- Maven
 
-### BUY Signal Rules
-- Stop Loss must be **below** Entry Price
-- Target Price must be **above** Entry Price
-- TARGET_HIT when price ≥ Target Price
-- STOPLOSS_HIT when price ≤ Stop Loss
+### Setup
 
-### SELL Signal Rules
-- Stop Loss must be **above** Entry Price
-- Target Price must be **below** Entry Price
-- TARGET_HIT when price ≤ Target Price
-- STOPLOSS_HIT when price ≥ Stop Loss
-
----
-
-## How to Run
-
-### Option 1: Run with Docker (Recommended)
-
-Make sure Docker Desktop is running, then:
-
+**1. Clone the repo**
 ```bash
-# First time or after code changes
-docker compose up --build
-
-# Just start again next time
-docker compose up
-
-# Stop everything
-docker compose down
+git clone <repository-url>
+cd tradingSignalApp
 ```
 
-App runs at: `http://localhost:8080`
-
-### Option 2: Run Locally
-
-**Step 1:** Create PostgreSQL database
+**2. Create the database**
 ```sql
-CREATE DATABASE trading-signals;
+CREATE DATABASE trading_signals;
 ```
 
-**Step 2:** Create `.env` file in root folder
+**3. Create a `.env` file in the project root**
 ```env
-DB_URL=jdbc:postgresql://localhost:5432/trading-signals
+DB_URL=jdbc:postgresql://localhost:5432/trading_signals
 DB_USERNAME=your_username
 DB_PASSWORD=your_password
+
+JWT_SECRET=your_secret_key
+JWT_EXPIRATION=3000000
+
 SERVER_PORT=8080
 ```
 
-**Step 3:** Run the app
+**4. Run the app**
 ```bash
 ./mvnw spring-boot:run
 ```
 
----
+App runs at `http://localhost:8080`
 
-## Environment Variables
-
-Copy `.env.example` to `.env` and fill in your values:
-
-```env
-DB_URL=jdbc:postgresql://localhost:5432/trading-signals
-DB_USERNAME=your_username
-DB_PASSWORD=your_password
-SERVER_PORT=8080
+### Docker (alternative)
+```bash
+docker compose up --build   # start
+docker compose down         # stop
 ```
 
-> **Note:** Never push `.env` to GitHub. It is already ignored in `.gitignore`.
-
 ---
 
-## API Endpoints
+## API Overview
+
+### Auth
 
 | Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/signal` | Create a new signal |
-| GET | `/api/signal` | Get all signals |
+|--------|----------|-------------|
+| POST | `/api/auth/signup` | Register |
+| POST | `/api/auth/signin` | Login → returns JWT |
+| GET | `/api/auth/me` | Current user |
+| POST | `/api/auth/logout` | Logout |
+
+### Signals (JWT required)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/signal` | Create a signal |
+| GET | `/api/signal` | List all signals |
 | GET | `/api/signal/{id}` | Get signal by ID |
 | DELETE | `/api/signal/{id}` | Delete a signal |
 
-### Sample Request (BUY Signal)
+**Authorization header:**
+```
+Authorization: Bearer <your_jwt_token>
+```
+
+---
+
+## Signal Logic
+
+### Creating a Signal
 
 ```json
 {
@@ -130,79 +108,44 @@ SERVER_PORT=8080
 }
 ```
 
-### Sample Request (SELL Signal)
+### Validation Rules
 
-```json
-{
-  "symbol": "ETHUSDT",
-  "direction": "SELL",
-  "entryPrice": 3500,
-  "stopLoss": 3700,
-  "targetPrice": 3200,
-  "entryTime": "2026-06-27T10:00:00",
-  "expiryTime": "2026-06-28T10:00:00"
-}
-```
+| Direction | Stop Loss | Target Price |
+|-----------|-----------|--------------|
+| BUY | < Entry Price | > Entry Price |
+| SELL | > Entry Price | < Entry Price |
 
-### Sample Response
+### Status Transitions
 
-```json
-{
-  "id": 1,
-  "symbol": "BTCUSDT",
-  "direction": "BUY",
-  "entryPrice": 60000,
-  "stopLoss": 58000,
-  "targetPrice": 65000,
-  "status": "OPEN",
-  "realizedRoi": null
-}
-```
+| Status | Condition |
+|--------|-----------|
+| `OPEN` | Active, being tracked |
+| `TARGET_HIT` | Price reached target (final) |
+| `STOPLOSS_HIT` | Price hit stop loss (final) |
+| `EXPIRED` | Expiry time passed with no hit (final) |
+
+Once a signal reaches a final status, it never changes again.
 
 ---
 
 ## Swagger UI
 
-After running the app, open:
-
 ```
-http://localhost:8080/swagger-ui.html
-```
-
-You can test all endpoints directly from the browser.
-
----
-
-## Binance API
-
-This app uses the **free public Binance API** to fetch live prices. No API key is required.
-
-```
-https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT
+http://localhost:8080/swagger-ui/index.html
 ```
 
 ---
 
-## Run Tests
+## Running Tests
 
 ```bash
 ./mvnw test
 ```
 
-Tests cover:
-- BUY and SELL validation
-- Time validation
-- TARGET_HIT and STOPLOSS_HIT logic
-- EXPIRED signal logic
-- ROI calculation
+Covers validation logic, status transitions, and ROI calculation.
 
 ---
 
-## Supported Symbols
+## Author
 
-Any valid Binance trading pair works, for example:
-
-- `BTCUSDT` - Bitcoin
-- `ETHUSDT` - Ethereum
-- `SOLUSDT` - Solana
-- `BNBUSDT` - Binance Coin
+**Mohd Kaif** — Java · Spring Boot · Spring Security · PostgreSQL
