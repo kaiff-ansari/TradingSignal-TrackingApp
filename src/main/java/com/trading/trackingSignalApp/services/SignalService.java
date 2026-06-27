@@ -77,14 +77,14 @@ public class SignalService {
         signalRepository.delete(signal);
     }
 
-    // ─── PRIVATE HELPERS ──────────────────────────────────────
+
 
     private Signal findSignalOrThrow(Long id) {
         return signalRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Signal not found with id: " + id));
     }
 
-    // Only evaluate if signal is still OPEN
+
     private void evaluateIfOpen(Signal signal) {
 
         if (signal.getStatus() != SignalStatus.OPEN) {
@@ -94,19 +94,19 @@ public class SignalService {
         evaluateSignalStatus(signal);
     }
 
-    // Core status evaluation logic
+
     private void evaluateSignalStatus(Signal signal) {
 
         LocalDateTime now = LocalDateTime.now();
 
-        // Check expiry first
+
         if (now.isAfter(signal.getExpiryTime())) {
             signal.setStatus(SignalStatus.EXPIRED);
             signalRepository.save(signal);
             return;
         }
 
-        // Fetch live price from Binance
+
         BigDecimal currentPrice = binanceClient.getCurrentPrice(signal.getSymbol());
 
         SignalStatus newStatus = null;
@@ -128,7 +128,7 @@ public class SignalService {
             }
         }
 
-        // If status changed, calculate ROI and save
+
         if (newStatus != null) {
 
             signal.setStatus(newStatus);
@@ -138,7 +138,7 @@ public class SignalService {
         }
     }
 
-    // ROI calculation
+
     private BigDecimal calculateRoi(Signal signal, BigDecimal currentPrice) {
 
         BigDecimal roi;
@@ -159,7 +159,7 @@ public class SignalService {
         return roi.setScale(2, RoundingMode.HALF_UP);
     }
 
-    // ─── VALIDATIONS ──────────────────────────────────────────
+
 
     private void validateTimeRules(SignalRequestDTO dto) {
 
