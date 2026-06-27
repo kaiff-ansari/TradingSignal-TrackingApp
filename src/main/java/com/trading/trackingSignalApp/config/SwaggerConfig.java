@@ -5,6 +5,8 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -13,6 +15,8 @@ public class SwaggerConfig {
 
     @Bean
     public OpenAPI signalTrackingOpenAPI() {
+
+        final String securitySchemeName = "Bearer Authentication";
 
         return new OpenAPI()
                 .info(new Info()
@@ -25,6 +29,15 @@ public class SwaggerConfig {
                         .license(new License()
                                 .name("My License")))
                 .externalDocs(new ExternalDocumentation()
-                        .description("Project Documentation"));
+                        .description("Project Documentation"))
+                .addSecurityItem(new SecurityRequirement().addList(securitySchemeName))
+                .schemaRequirement(
+                        securitySchemeName,
+                        new SecurityScheme()
+                                .name(securitySchemeName)
+                                .type(SecurityScheme.Type.HTTP)
+                                .scheme("bearer")
+                                .bearerFormat("JWT")
+                );
     }
 }
